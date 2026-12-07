@@ -5,6 +5,7 @@ class LoginRequest(BaseModel):
     password:str
 
 class LoginResponse(BaseModel):
-    message:str
-    user_id:int
-    role:str
+    access_token: str
+    token_type: str = "bearer"
+    user_id: int
+    role: str
