@@ -11,7 +11,7 @@ from app.schemas.users import UserRegister, UserResponse, AuctioneerProfileRespo
 from app.database import get_db
 from app.models.auctioneer_profile import AuctioneerProfile
 from app.models.user import User
-from app.security import hash_password, verify_password
+from app.security import hash_password, verify_password, create_access_token
 
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -81,9 +81,12 @@ def registerUser(user:UserRegister, db:dbSession):
 
 @router.post("/login", response_model= LoginResponse)
 def login(user: LoginRequest, db:dbSession):
+
+    clean_email = user.email.strip().lower()
+
     try:
         existing_user = db.scalar(select(User).where(
-            User.email == user.email
+            User.email == clean_email
         ))
     except SQLAlchemyError as exc:
         raise HTTPException(detail="Failed to check user identity.", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR) from exc
@@ -91,10 +94,13 @@ def login(user: LoginRequest, db:dbSession):
     if not existing_user or not verify_password(user.password, existing_user.password):
         raise HTTPException(detail="Invalid email or password..", status_code=status.HTTP_401_UNAUTHORIZED)
 
+    token = create_access_token(user_id=existing_user.user_id, role=existing_user.role)
+
     return LoginResponse(
-        message="Login Successful",
+        access_token=token,
+        token_type="bearer",
         user_id=existing_user.user_id,
-        role=existing_user.role
+        role=existing_user.role,
     )
 
 @router.post("/logout")
