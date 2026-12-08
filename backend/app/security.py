@@ -15,6 +15,7 @@ if not JWT_SECRET_KEY:
     raise ValueError("JWT_SECRET_KEY is not set in .env file")
 
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
 def hash_password(plain_password:str) -> str:
