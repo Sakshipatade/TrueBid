@@ -61,3 +61,4 @@ class AuctionResponse(BaseModel):
     highest_bidder_id: int | None = None
     winning_bid_amount: Decimal | None = None
     winner: WinnerInfo | None = None
+    is_watched: bool = False
