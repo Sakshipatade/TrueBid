@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from typing import Annotated
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
@@ -13,24 +14,36 @@ from app.models.user import User
 from app.schemas.auctions import AuctionCreate, AuctionResponse, AuctionUpdate, WinnerInfo
 from app.schemas.bids import AuctionBidItem
 
+from app.dependencies import get_optional_current_user, require_auctioneer
+from app.models.watchlist import WatchlistItem
+
+
 router = APIRouter(prefix="/auctions", tags=["Auctions"])
 
 dbSession = Annotated[Session, Depends(get_db)]
 auctioneerUser = Annotated[User, Depends(require_auctioneer)]
 
+optionalUser = Annotated[User | None, Depends(get_optional_current_user)]
 
-def build_auction_response(auction: Auction, db: Session) -> AuctionResponse:
+
+def _as_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+def build_auction_response(
+    auction: Auction,
+    db: Session,
+    current_user_id: int | None = None,
+) -> AuctionResponse:
     now = datetime.now(timezone.utc)
+    end_dt = _as_utc(auction.auction_end_time)
     effective_status = (
-        "ended"
-        if auction.status == "active" and now >= auction.auction_end_time
-        else auction.status
+        "ended" if auction.status == "active" and now >= end_dt else auction.status
     )
 
     bid_count = (
-        db.scalar(
-            select(func.count(Bid.bid_id)).where(Bid.auction_id == auction.auction_id)
-        )
+        db.scalar(select(func.count(Bid.bid_id)).where(Bid.auction_id == auction.auction_id))
         or 0
     )
 
@@ -42,22 +55,30 @@ def build_auction_response(auction: Auction, db: Session) -> AuctionResponse:
     )
 
     highest_bidder_id = top_bid.user_id if top_bid else None
-    is_finished = effective_status in {"closed", "ended", "completed"}
-    winning_bid_amount = (
-        top_bid.bid_amount if (is_finished and top_bid is not None) else None
-    )
-
+    winning_bid_amount: Decimal | None = None
     winner_info: WinnerInfo | None = None
-    if winning_bid_amount is not None and top_bid is not None:
+
+    if effective_status in {"closed", "ended", "completed"} and top_bid:
+        winning_bid_amount = top_bid.bid_amount
         winner_user = db.get(User, top_bid.user_id)
         if winner_user:
             winner_info = WinnerInfo(
                 user_id=winner_user.user_id,
                 username=winner_user.username,
-                email=getattr(winner_user, "email", None),
-                full_name=getattr(winner_user, "full_name", None),
-                winning_bid_amount=winning_bid_amount,
+                email=winner_user.email,
+                full_name=winner_user.username,
+                winning_bid_amount=top_bid.bid_amount,
             )
+
+    is_watched = False
+    if current_user_id is not None:
+        watched_id = db.scalar(
+            select(WatchlistItem.watchlist_id).where(
+                WatchlistItem.user_id == current_user_id,
+                WatchlistItem.auction_id == auction.auction_id,
+            )
+        )
+        is_watched = watched_id is not None
 
     return AuctionResponse(
         auction_id=auction.auction_id,
@@ -76,8 +97,8 @@ def build_auction_response(auction: Auction, db: Session) -> AuctionResponse:
         highest_bidder_id=highest_bidder_id,
         winning_bid_amount=winning_bid_amount,
         winner=winner_info,
+        is_watched=is_watched,
     )
-
 
 @router.post(
     "/",
@@ -110,6 +131,7 @@ def create_auction(
 @router.get("/", response_model=list[AuctionResponse])
 def list_auctions(
     db: dbSession,
+    current_user: optionalUser,
     auction_status: str | None = Query(default=None, alias="status"),
     item_condition: str | None = Query(default=None),
     search: str | None = Query(default=None, min_length=1, max_length=120),
@@ -117,7 +139,6 @@ def list_auctions(
     limit: int = Query(default=20, ge=1, le=100),
 ):
     stmt = select(Auction).order_by(Auction.created_at.desc())
-
     if auction_status:
         stmt = stmt.where(Auction.status == auction_status)
     if item_condition:
@@ -125,9 +146,9 @@ def list_auctions(
     if search and search.strip():
         stmt = stmt.where(Auction.title.ilike(f"%{search.strip()}%"))
 
-    stmt = stmt.offset(skip).limit(limit)
-    auctions = list(db.scalars(stmt).all())
-    return [build_auction_response(a, db) for a in auctions]
+    auctions = list(db.scalars(stmt.offset(skip).limit(limit)).all())
+    uid = current_user.user_id if current_user else None
+    return [build_auction_response(a, db, uid) for a in auctions]
 
 
 @router.get("/my", response_model=list[AuctionResponse])
@@ -145,18 +166,23 @@ def list_my_auctions(
         .limit(limit)
     )
     auctions = list(db.scalars(stmt).all())
-    return [build_auction_response(a, db) for a in auctions]
+    return [build_auction_response(a, db, current_user.user_id) for a in auctions]
 
 
 @router.get("/{auction_id}", response_model=AuctionResponse)
-def get_auction(auction_id: int, db: dbSession):
+def get_auction(
+    auction_id: int,
+    db: dbSession,
+    current_user: optionalUser,
+):
     auction = db.get(Auction, auction_id)
     if not auction:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Auction not found.",
         )
-    return build_auction_response(auction, db)
+    uid = current_user.user_id if current_user else None
+    return build_auction_response(auction, db, uid)
 
 
 @router.patch("/{auction_id}", response_model=AuctionResponse)
