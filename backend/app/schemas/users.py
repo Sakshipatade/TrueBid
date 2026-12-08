@@ -64,3 +64,13 @@ class UserResponse(BaseModel):
     photo: str | None = None
     created_at: datetime
     auctioneer_profile: AuctioneerProfileResponse | None = None
+
+
+class PublicUserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: int
+    username: str
+    role: str
+    photo: str | None = None
+    created_at: datetime
