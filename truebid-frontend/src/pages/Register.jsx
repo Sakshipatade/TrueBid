@@ -17,7 +17,8 @@ export default function Register() {
     password: '',
     bank_name: '',
     account_number: '',
-    account_holder: '',
+    account_holder_name: '',
+    ifsc_code: '',
     phonepe_number: '',
   })
   const [error, setError] = useState('')
@@ -45,7 +46,8 @@ export default function Register() {
         ? {
             bank_name: form.bank_name.trim() || undefined,
             account_number: form.account_number.trim() || undefined,
-            account_holder: form.account_holder.trim() || undefined,
+            account_holder_name: form.account_holder_name.trim() || undefined,
+            ifsc_code: form.ifsc_code.trim().toUpperCase() || undefined,
             phonepe_number: form.phonepe_number.trim() || undefined,
           }
         : {}),
@@ -198,7 +200,7 @@ export default function Register() {
         {form.role === 'auctioneer' && (
           <div className="pt-3 border-t border-gray-200 space-y-3">
             <p className="text-sm font-semibold text-gray-800">
-              Auctioneer Payment Details (Optional)
+              Auctioneer Payment Details
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <input
@@ -217,9 +219,16 @@ export default function Register() {
               />
               <input
                 type="text"
-                value={form.account_holder}
-                onChange={(e) => updateField('account_holder', e.target.value)}
+                value={form.account_holder_name}
+                onChange={(e) => updateField('account_holder_name', e.target.value)}
                 placeholder="Account Holder Name"
+                className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={form.ifsc_code}
+                onChange={(e) => updateField('ifsc_code', e.target.value)}
+                placeholder="IFSC Code (e.g., HDFC0000240)"
                 className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
               />
               <input
@@ -227,7 +236,7 @@ export default function Register() {
                 value={form.phonepe_number}
                 onChange={(e) => updateField('phonepe_number', e.target.value)}
                 placeholder="PhonePe Number"
-                className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
+                className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm sm:col-span-2"
               />
             </div>
           </div>
