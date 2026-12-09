@@ -26,6 +26,7 @@ ALLOWED_ORIGINS = [
     "https://truebid22.netlify.app",
 ]
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
