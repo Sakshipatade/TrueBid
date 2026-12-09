@@ -6,17 +6,29 @@ backend/.venv/
 
 # Environment secrets
 .env
+.env.local
+.env.*.local
 backend/.env
+!.env.example
+!backend/.env.example
 
-# Python cache & build files
+# Python cache, build & test files
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+*.egg-info/
+dist/
+build/
 
 # Local databases
 *.db
 *.sqlite3
+
+# Node / Vite frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
 
 # IDE files
 .vscode/
@@ -24,3 +36,4 @@ __pycache__/
 
 # Runtime uploads
 uploads/
+backend/uploads/
