@@ -319,24 +319,6 @@ def delete_auction(
             detail="You can only delete your own auctions.",
         )
 
-    if auction.status != "active":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only active auctions can be deleted.",
-        )
-
-    has_bids = (
-        db.scalar(
-            select(func.count(Bid.bid_id)).where(Bid.auction_id == auction.auction_id)
-        )
-        or 0
-    )
-    if has_bids > 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete an auction that already has bids. Close it instead.",
-        )
-
     db.delete(auction)
     db.commit()
     return None

@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -35,11 +35,13 @@ class AuctionCreate(BaseModel):
 
 
 class AuctionUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=2, max_length=120)
-    description: str | None = None
-    item_condition: Literal["new", "used"] | None = None
-    auction_end_time: datetime | None = None
-    item_image: str | None = Field(default=None, max_length=255)
+    title: Optional[str] = None
+    description: Optional[str] = None
+    item_condition: Optional[Literal["new", "used"]] = None
+    starting_price: Optional[Decimal] = None
+    auction_start_time: Optional[datetime] = None
+    auction_end_time: Optional[datetime] = None
+    item_image: Optional[str] = None
 
 
 class AuctionResponse(BaseModel):

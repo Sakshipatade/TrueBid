@@ -102,11 +102,23 @@ def list_auction_bids(auction_id: int, db: dbSession):
         )
 
     stmt = (
-        select(Bid)
+        select(Bid, User.username)
+        .join(User, Bid.user_id == User.user_id)
         .where(Bid.auction_id == auction_id)
         .order_by(Bid.bid_amount.desc(), Bid.created_at.asc())
     )
-    return list(db.scalars(stmt).all())
+    rows = db.execute(stmt).all()
+    return [
+        BidResponse(
+            bid_id=bid.bid_id,
+            auction_id=bid.auction_id,
+            user_id=bid.user_id,
+            username=username,
+            bid_amount=bid.bid_amount,
+            created_at=bid.created_at,
+        )
+        for bid, username in rows
+    ]
 
 
 @router.get("/won", response_model=list[WonAuctionResponse])

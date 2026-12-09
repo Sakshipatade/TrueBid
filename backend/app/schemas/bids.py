@@ -15,6 +15,8 @@ class BidResponse(BaseModel):
     bid_id: int
     auction_id: int
     user_id: int
+    username: str | None = None
+    profile_image: str | None = None
     bid_amount: Decimal
     created_at: datetime
 
