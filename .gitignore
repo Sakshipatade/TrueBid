@@ -12,7 +12,15 @@ backend/.env
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+
+# Local databases
+*.db
+*.sqlite3
 
 # IDE files
 .vscode/
 .idea/
+
+# Runtime uploads
+uploads/
