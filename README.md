@@ -216,4 +216,4 @@ This configuration enables communication between the deployed frontend and backe
 
 ## Project Preview
 
-![TrueBid Preview](.assests/truebid.png)
+![TrueBid Preview](./assests/truebid.png)
