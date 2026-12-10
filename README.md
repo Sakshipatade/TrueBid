@@ -211,3 +211,9 @@ The backend explicitly allows requests from the following origins:
 - `https://truebid22.netlify.app`
 
 This configuration enables communication between the deployed frontend and backend while supporting local development.
+
+---
+
+## Project Preview
+
+![TrueBid Preview](.assests/truebid.png)
