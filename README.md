@@ -72,9 +72,9 @@ TrueBid/
 │   ├── index.html
 │   └── package.json
 └── README.md
+```
 
-
-## Try It Yourself (Clone & Run Locally)
+### Try It Yourself (Clone & Run Locally)
 
 Follow these steps to clone the repository and run **TrueBid** locally on your machine.
 
