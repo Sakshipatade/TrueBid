@@ -3,7 +3,6 @@ from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
-
 from typing import Annotated
 
 from app.schemas.auth import LoginRequest, LoginResponse
